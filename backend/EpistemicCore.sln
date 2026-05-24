@@ -1,0 +1,46 @@
+﻿
+Microsoft Visual Studio Solution File, Format Version 12.00
+# Visual Studio Version 17
+VisualStudioVersion = 17.0.31903.59
+MinimumVisualStudioVersion = 10.0.40219.1
+Project("{FAE04EC0-301F-11D3-BF4B-00C04F79EFBC}") = "EpistemicCore.Core", "EpistemicCore.Core\EpistemicCore.Core.csproj", "{3BA18004-6758-4D4B-A34D-BD9045EC42D9}"
+EndProject
+Project("{FAE04EC0-301F-11D3-BF4B-00C04F79EFBC}") = "EpistemicCore.LLM", "EpistemicCore.LLM\EpistemicCore.LLM.csproj", "{557C1A75-888F-436F-AAB3-D922726B3BAC}"
+EndProject
+Project("{FAE04EC0-301F-11D3-BF4B-00C04F79EFBC}") = "EpistemicCore.Cli", "EpistemicCore.Cli\EpistemicCore.Cli.csproj", "{22B02553-332B-4763-A1E5-4693FDB271AC}"
+EndProject
+Project("{FAE04EC0-301F-11D3-BF4B-00C04F79EFBC}") = "EpistemicCore.Tests", "EpistemicCore.Tests\EpistemicCore.Tests.csproj", "{8A0C7549-0739-4395-9D53-FC124D0DD12D}"
+EndProject
+Project("{FAE04EC0-301F-11D3-BF4B-00C04F79EFBC}") = "EpistemicCore.Api", "EpistemicCore.Api\EpistemicCore.Api.csproj", "{375A868C-65E2-4CC9-8E18-8B1B2F9BC0D5}"
+EndProject
+Global
+	GlobalSection(SolutionConfigurationPlatforms) = preSolution
+		Debug|Any CPU = Debug|Any CPU
+		Release|Any CPU = Release|Any CPU
+	EndGlobalSection
+	GlobalSection(SolutionProperties) = preSolution
+		HideSolutionNode = FALSE
+	EndGlobalSection
+	GlobalSection(ProjectConfigurationPlatforms) = postSolution
+		{3BA18004-6758-4D4B-A34D-BD9045EC42D9}.Debug|Any CPU.ActiveCfg = Debug|Any CPU
+		{3BA18004-6758-4D4B-A34D-BD9045EC42D9}.Debug|Any CPU.Build.0 = Debug|Any CPU
+		{3BA18004-6758-4D4B-A34D-BD9045EC42D9}.Release|Any CPU.ActiveCfg = Release|Any CPU
+		{3BA18004-6758-4D4B-A34D-BD9045EC42D9}.Release|Any CPU.Build.0 = Release|Any CPU
+		{557C1A75-888F-436F-AAB3-D922726B3BAC}.Debug|Any CPU.ActiveCfg = Debug|Any CPU
+		{557C1A75-888F-436F-AAB3-D922726B3BAC}.Debug|Any CPU.Build.0 = Debug|Any CPU
+		{557C1A75-888F-436F-AAB3-D922726B3BAC}.Release|Any CPU.ActiveCfg = Release|Any CPU
+		{557C1A75-888F-436F-AAB3-D922726B3BAC}.Release|Any CPU.Build.0 = Release|Any CPU
+		{22B02553-332B-4763-A1E5-4693FDB271AC}.Debug|Any CPU.ActiveCfg = Debug|Any CPU
+		{22B02553-332B-4763-A1E5-4693FDB271AC}.Debug|Any CPU.Build.0 = Debug|Any CPU
+		{22B02553-332B-4763-A1E5-4693FDB271AC}.Release|Any CPU.ActiveCfg = Release|Any CPU
+		{22B02553-332B-4763-A1E5-4693FDB271AC}.Release|Any CPU.Build.0 = Release|Any CPU
+		{8A0C7549-0739-4395-9D53-FC124D0DD12D}.Debug|Any CPU.ActiveCfg = Debug|Any CPU
+		{8A0C7549-0739-4395-9D53-FC124D0DD12D}.Debug|Any CPU.Build.0 = Debug|Any CPU
+		{8A0C7549-0739-4395-9D53-FC124D0DD12D}.Release|Any CPU.ActiveCfg = Release|Any CPU
+		{8A0C7549-0739-4395-9D53-FC124D0DD12D}.Release|Any CPU.Build.0 = Release|Any CPU
+		{375A868C-65E2-4CC9-8E18-8B1B2F9BC0D5}.Debug|Any CPU.ActiveCfg = Debug|Any CPU
+		{375A868C-65E2-4CC9-8E18-8B1B2F9BC0D5}.Debug|Any CPU.Build.0 = Debug|Any CPU
+		{375A868C-65E2-4CC9-8E18-8B1B2F9BC0D5}.Release|Any CPU.ActiveCfg = Release|Any CPU
+		{375A868C-65E2-4CC9-8E18-8B1B2F9BC0D5}.Release|Any CPU.Build.0 = Release|Any CPU
+	EndGlobalSection
+EndGlobal

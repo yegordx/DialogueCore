@@ -1,0 +1,51 @@
+# ===== SECRETS =====
+**/.env
+**/.env.local
+**/.env.production
+**/.env.development
+**/appsettings.Development.json
+**/appsettings.Local.json
+**/appsettings.Production.json
+**/secrets.json
+
+# ===== C# / .NET =====
+**/bin/
+**/obj/
+**/.vs/
+**/*.user
+**/*.suo
+**/*.pdb
+
+# ===== NODE.JS =====
+**/node_modules/
+**/dist/
+**/build/
+**/.vite/
+
+# ===== DATABASE =====
+**/postgres_data/
+**/*.db
+**/*.sqlite
+
+# ===== LOGS =====
+**/*.log
+**/logs/
+
+# ===== IDE =====
+.idea/
+.vscode/
+**/.idea/
+
+# ===== OS =====
+.DS_Store
+Thumbs.db
+**/.DS_Store
+
+# ===== TEMP =====
+*.bak
+*.old
+*.orig
+*.tmp
+scratch/
+temp/
+tmp/
