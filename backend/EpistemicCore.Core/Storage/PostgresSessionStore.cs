@@ -13,6 +13,23 @@ public sealed class PostgresSessionStore(string connectionString) : ISessionStor
         DefaultIgnoreCondition = JsonIgnoreCondition.WhenWritingNull
     };
 
+    private const string Schema = """
+        CREATE TABLE IF NOT EXISTS sessions (
+            session_id TEXT PRIMARY KEY,
+            state_json JSONB NOT NULL,
+            created_at TIMESTAMP WITH TIME ZONE DEFAULT NOW(),
+            updated_at TIMESTAMP WITH TIME ZONE DEFAULT NOW()
+        )
+        """;
+
+    /// <summary>Creates the sessions table if it is missing (same schema as init.sql).</summary>
+    public async Task EnsureSchemaAsync()
+    {
+        await using var conn = await OpenAsync();
+        await using var cmd = new NpgsqlCommand(Schema, conn);
+        await cmd.ExecuteNonQueryAsync();
+    }
+
     public async Task SaveStateAsync(string sessionId, EpistemicState state)
     {
         var dto = StateToDto(state);
@@ -21,7 +38,7 @@ public sealed class PostgresSessionStore(string connectionString) : ISessionStor
         await using var conn = await OpenAsync();
         await using var cmd = new NpgsqlCommand("""
             INSERT INTO sessions (session_id, state_json, updated_at)
-            VALUES ($1, $2, NOW())
+            VALUES ($1, $2::jsonb, NOW())
             ON CONFLICT (session_id) DO UPDATE
                 SET state_json = EXCLUDED.state_json,
                     updated_at = NOW()
@@ -36,7 +53,7 @@ public sealed class PostgresSessionStore(string connectionString) : ISessionStor
     {
         await using var conn = await OpenAsync();
         await using var cmd = new NpgsqlCommand(
-            "SELECT state_json FROM sessions WHERE session_id = $1", conn);
+            "SELECT state_json::text FROM sessions WHERE session_id = $1", conn);
         cmd.Parameters.AddWithValue(sessionId);
 
         var result = await cmd.ExecuteScalarAsync();

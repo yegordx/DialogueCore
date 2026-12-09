@@ -64,7 +64,7 @@ You need Docker, Node.js 20+, an OpenAI API key and, for the console client, the
 
 ```bash
 cd backend
-cp .env.example .env        # put your OPENAI_API_KEY in .env
+cp .env.example .env        # put your OPENAI_API_KEY (and optionally TAVILY_API_KEY) in .env
 docker compose up -d        # API on http://localhost:5000
 ```
 
@@ -77,11 +77,12 @@ npm install
 npm run dev                 # UI on http://localhost:5173
 ```
 
-**Console client** — prints the thinking block, active goals, common knowledge and, with `--verbose`, the full formal trace:
+**Console client** — prints the thinking block, active goals, common knowledge and, with `--verbose`, the full formal trace. It uses the same database (start it with `docker compose up -d postgres`):
 
 ```bash
 cd backend
-export OPENAI_API_KEY=...  TAVILY_API_KEY=...
+export OPENAI_API_KEY=...  TAVILY_API_KEY=...   # Tavily is optional
+export POSTGRES_CONNECTION="Host=localhost;Port=5432;Database=epistemic_core;Username=epistemic;Password=change_me"
 dotnet run --project EpistemicCore.Cli -- [session-id] [--verbose]
 ```
 
@@ -94,10 +95,14 @@ Pass the same `session-id` again to continue a saved session. Type `exit` to qui
 | Variable | Used by | Notes |
 |---|---|---|
 | `OPENAI_API_KEY` | API, CLI | required; model `gpt-4o-mini` |
-| `TAVILY_API_KEY` | CLI | web search for the Researcher; the API does not register the tool yet |
-| `POSTGRES_CONNECTION` | API | set by `docker-compose.yml` when run in Docker |
+| `TAVILY_API_KEY` | API, CLI | optional; web search for the Researcher — without it the Researcher skips search |
+| `API_ACCESS_KEY` | API | optional; when set, every request must send the header `X-Api-Key` with this value |
+| `POSTGRES_DB`, `POSTGRES_USER`, `POSTGRES_PASSWORD` | Docker | database created by `docker compose` |
+| `POSTGRES_CONNECTION` | API, CLI | only when running outside Docker; inside Docker it is set by `docker-compose.yml` |
 
-`frontend/.env` — `VITE_API_BASE`, the backend URL (default `http://localhost:5000`).
+`frontend/.env` — `VITE_API_BASE`, the backend URL (default `http://localhost:5000`), and `VITE_API_ACCESS_KEY`, the same value as `API_ACCESS_KEY`.
+
+Sessions are stored in PostgreSQL after every turn; after an API restart a session is loaded back on its next request. The table is created on start (`init.sql` holds the same schema).
 
 ## API
 
@@ -129,9 +134,4 @@ C# / .NET 8, ASP.NET Core, PostgreSQL 16, Docker Compose, OpenAI API (`gpt-4o-mi
 
 ## Status
 
-A research prototype meant to run locally:
-
-- the API has no authentication — do not expose it to the internet, it spends your OpenAI key;
-- sessions live in the API's memory and are lost when the API restarts;
-- web search works in the console client only;
-- there are no automated tests yet.
+A research prototype meant to run locally. If you put it on a server, set `API_ACCESS_KEY`: every message spends your OpenAI key. The value also ends up in the frontend bundle, so it keeps out strangers, not users of your UI. There are no automated tests yet.

@@ -1,4 +1,6 @@
 const BASE = import.meta.env.VITE_API_BASE || 'http://localhost:5000';
+// Optional: must match API_ACCESS_KEY on the backend when that is set.
+const ACCESS_KEY = import.meta.env.VITE_API_ACCESS_KEY || '';
 
 export class ApiError extends Error {
   constructor(status, statusText, body) {
@@ -19,6 +21,7 @@ async function request(path, options = {}) {
       ...options,
       headers: {
         'Content-Type': 'application/json',
+        ...(ACCESS_KEY ? { 'X-Api-Key': ACCESS_KEY } : {}),
         ...(options.headers || {})
       }
     });

@@ -35,6 +35,12 @@ public sealed class ResearcherAgent(
             }
         }
 
+        if (!toolRegistry.HasTool("web_search"))
+        {
+            Tracer.LogEvent($"Agent:{Id}", "Skipping search — no web_search tool registered (TAVILY_API_KEY not set)");
+            return new AgentTurnResult([], null, AnalyzeOwnState(sharedState));
+        }
+
         var report = AnalyzeOwnState(sharedState);
         var producedEvents = new List<IEvent>();
 

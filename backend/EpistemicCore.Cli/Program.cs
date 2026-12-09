@@ -10,12 +10,12 @@ using EpistemicCore.LLM;
 using EpistemicCore.LLM.Agents;
 using EpistemicCore.LLM.Tools;
 
-const string ConnectionString = "Host=localhost;Port=5432;Database=epistemic_core;Username=epistemic;Password=epistemic_pass";
+var connectionString = Environment.GetEnvironmentVariable("POSTGRES_CONNECTION")
+    ?? "Host=localhost;Port=5432;Database=epistemic_core;Username=epistemic;Password=epistemic_pass";
 
 var apiKey = Environment.GetEnvironmentVariable("OPENAI_API_KEY")
     ?? throw new InvalidOperationException("OPENAI_API_KEY not set");
-var tavilyKey = Environment.GetEnvironmentVariable("TAVILY_API_KEY")
-    ?? throw new InvalidOperationException("TAVILY_API_KEY not set");
+var tavilyKey = Environment.GetEnvironmentVariable("TAVILY_API_KEY"); // optional: web search
 
 var sessionId = args.FirstOrDefault(a => !a.StartsWith("--")) ?? Guid.NewGuid().ToString()[..8];
 var verbose = args.Contains("--verbose");
@@ -30,7 +30,8 @@ var communicatorId = new ParticipantId("communicator");
 // Core infrastructure
 var tracer           = new ExplainabilityTracer();
 var openAiClient     = new OpenAIClient(apiKey);
-var sessionStore     = new PostgresSessionStore(ConnectionString);
+var sessionStore     = new PostgresSessionStore(connectionString);
+await sessionStore.EnsureSchemaAsync();
 var predicateOntology = new PredicateOntology();
 
 // Engine layer
@@ -54,7 +55,8 @@ var goalChecker          = new FormalGoalChecker(modelChecker, tracer);
 
 // Tools
 var toolRegistry = new ToolRegistry();
-toolRegistry.Register(new WebSearchTool(tavilyKey));
+if (!string.IsNullOrWhiteSpace(tavilyKey))
+    toolRegistry.Register(new WebSearchTool(tavilyKey));
 
 // Planning & group epistemics
 var lifecycleManager      = new GoalLifecycleManager(tracer);

@@ -22,7 +22,7 @@ public interface IEpistemicComponents
         ParticipantId communicatorId);
 }
 
-public sealed class EpistemicComponents(string apiKey) : IEpistemicComponents
+public sealed class EpistemicComponents(string apiKey, string? tavilyKey = null) : IEpistemicComponents
 {
     private readonly OpenAIClient _openAiClient = new(apiKey);
 
@@ -56,6 +56,8 @@ public sealed class EpistemicComponents(string apiKey) : IEpistemicComponents
         var contradictionDet  = new FormalContradictionDetector(predicateOntology, tracer);
 
         var toolRegistry = new ToolRegistry();
+        if (!string.IsNullOrWhiteSpace(tavilyKey))
+            toolRegistry.Register(new WebSearchTool(tavilyKey));
         var researcher   = new ResearcherAgent(researcherId,   tracer, toolRegistry, _openAiClient);
         var critic       = new CriticAgent(criticId,           tracer, contradictionDet, _openAiClient);
         var planner      = new PlannerAgent(plannerId,         tracer, _openAiClient);
