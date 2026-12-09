@@ -1,117 +1,137 @@
 # Epistemic Core for Dialogue Systems
 
-A proof-of-concept neuro-symbolic architecture with a formal epistemic core on top of a large language model.
+A proof-of-concept **neuro-symbolic dialogue system**: a formal epistemic core (belief revision, epistemic logic, multi-agent knowledge) sits on top of a large language model.
 
-Implements AGM belief revision, Dynamic Epistemic Logic (DEL), group epistemic operators, and multi-agent coordination — all as formal symbolic operations. The LLM is used only at the boundaries of the system: parsing natural language into structured predicates and generating natural language responses from the formal state.
+The LLM is used only at the edges — to turn the user's words into structured predicates and to turn the formal state back into a reply. Everything in between — what the system believes, how a belief is revised when the user contradicts it, what all agents know in common — is computed by symbolic operations that can be inspected step by step.
 
-## Repository structure
+The repository has a C# backend (core, REST API, console client) and a React UI that shows the epistemic state, AGM revisions, the formal trace and each agent's reasoning next to the chat. A switch in the UI turns the core off and answers with the same plain LLM, for comparison.
 
-- `backend/` — C# .NET 8 epistemic core, AGM revision engine, REST API, PostgreSQL persistence
-- `frontend/` — React UI for visualizing epistemic state, AGM revision blocks, formal trace, and agent reasoning
+Bachelor's thesis, Faculty of Computer Science and Cybernetics, Taras Shevchenko National University of Kyiv, 2026.
+
+## How a turn works
+
+```mermaid
+flowchart LR
+    U(["User message"]) --> P["EventParser<br/>LLM → predicates"]
+    P --> C["Conflict detection<br/>predicate ontology"]
+    C --> R["AGM revision<br/>K * φ = (K − ¬φ) + φ"]
+    R --> V["Postulate check<br/>8 AGM + 4 Darwiche–Pearl"]
+    V --> A["DEL announcement [φ!]<br/>→ common knowledge"]
+    A --> I["Inference<br/>MP, MT, ∃-gen, S5"]
+    I --> G["Agents<br/>Researcher · Critic · Planner"]
+    G --> M["Communicator<br/>formal state → LLM reply"]
+    M --> O(["Reply + trace"])
+    R -. "state" .-> DB[("PostgreSQL")]
+```
+
+1. **Parse.** `EventParser` asks the LLM to turn the message into predicates (facts, conditional beliefs, uncertainty, confirmations).
+2. **Detect conflicts.** The predicate ontology knows which predicates are functional (a person has one age, one city), so a new value contradicts the old one.
+3. **Revise.** AGM revision through the Levi identity `K * φ = (K − ¬φ) + φ`; the selection function keeps the more reliable source.
+4. **Verify.** After each revision the 8 AGM postulates and 4 Darwiche–Pearl postulates are checked and the result is logged.
+5. **Announce.** The DEL public-announcement operator `[φ!]` updates every agent; common knowledge `C_G` is computed as a least fixed point.
+6. **Infer.** Modus ponens, modus tollens, existential generalisation and S5 axioms derive new facts.
+7. **Coordinate agents.** Four agents share the state (see below).
+8. **Reply.** The Communicator writes the answer from the updated state and adds a "thinking" block that explains it.
+
+## Formal operators
+
+| Operator | Meaning |
+|---|---|
+| `K_a φ` | agent *a* knows φ (S5) |
+| `B_a φ` | agent *a* believes φ (KD45) |
+| `B_a^ψ φ` | conditional belief |
+| `C_G φ` | common knowledge of group *G* (fixed point) |
+| `D_G φ` | distributed knowledge |
+| `I_G φ` | implicit knowledge |
+| `[φ!]ψ` | public announcement (DEL) |
+| `[G!]φ` | group announcement (DEL) |
+| `K * φ` | AGM revision via the Levi identity |
+
+## Agents
+
+| Agent | Role |
+|---|---|
+| **Researcher** | finds knowledge gaps; can call a web-search tool (Tavily) |
+| **Critic** | checks consistency, AGM postulates and source reliability |
+| **Planner** | turns goals into sub-goals and an action plan |
+| **Communicator** | writes the reply and the explanation from the formal state |
 
 ## Quick start
 
-### 1. Backend
+You need Docker, Node.js 20+, an OpenAI API key and, for the console client, the .NET 8 SDK.
+
+**Backend** (API + PostgreSQL in Docker):
 
 ```bash
 cd backend
-cp .env.example .env
-# Fill in your API keys in .env
-docker-compose up -d
+cp .env.example .env        # put your OPENAI_API_KEY in .env
+docker compose up -d        # API on http://localhost:5000
 ```
 
-API available at `http://localhost:5000`
-
-### 2. Frontend
+**Frontend:**
 
 ```bash
 cd frontend
-cp .env.example .env
+cp .env.example .env        # VITE_API_BASE=http://localhost:5000
 npm install
-npm run dev
+npm run dev                 # UI on http://localhost:5173
 ```
 
-UI available at `http://localhost:5173`
+**Console client** — prints the thinking block, active goals, common knowledge and, with `--verbose`, the full formal trace:
 
-The frontend connects to the backend via `VITE_API_BASE` in `.env` (default: `http://localhost:5000`).
+```bash
+cd backend
+export OPENAI_API_KEY=...  TAVILY_API_KEY=...
+dotnet run --project EpistemicCore.Cli -- [session-id] [--verbose]
+```
 
-## What the system does
+Pass the same `session-id` again to continue a saved session. Type `exit` to quit.
 
-When a user sends a message the system:
+## Configuration
 
-1. Parses natural language into structured predicates via LLM (`EventParser`)
-2. Detects functional conflicts using predicate ontology
-3. Performs AGM belief revision via Levi identity: `K * φ = (K − ¬φ) + φ`
-4. Verifies all 8 AGM postulates and 4 Darwiche-Pearl postulates after each revision
-5. Applies DEL public announcement operator `[φ!]` — establishing common knowledge
-6. Runs formal inference rules: modus ponens, modus tollens, existential generalization, S5 axioms
-7. Computes common knowledge `C_G` via least fixed point algorithm
-8. Generates a natural language response from the updated epistemic state
+`backend/.env`
 
-## Formal operations
+| Variable | Used by | Notes |
+|---|---|---|
+| `OPENAI_API_KEY` | API, CLI | required; model `gpt-4o-mini` |
+| `TAVILY_API_KEY` | CLI | web search for the Researcher; the API does not register the tool yet |
+| `POSTGRES_CONNECTION` | API | set by `docker-compose.yml` when run in Docker |
 
-| Operator | Description |
-|---|---|
-| `K_a φ` | Agent a knows φ (S5) |
-| `B_a φ` | Agent a believes φ (KD45) |
-| `B_a^ψ φ` | Conditional belief |
-| `C_G φ` | Common knowledge (fixed point) |
-| `D_G φ` | Distributed knowledge |
-| `I_G φ` | Implicit knowledge |
-| `[φ!]ψ` | Public announcement (DEL) |
-| `[G!]φ` | Group announcement (DEL) |
-| `K * φ` | AGM revision via Levi identity |
+`frontend/.env` — `VITE_API_BASE`, the backend URL (default `http://localhost:5000`).
 
-## Multi-agent architecture
+## API
 
-Four agents with specialized roles coordinate through shared epistemic state and group epistemic operators:
+| Method | Path | What it does |
+|---|---|---|
+| `POST` | `/api/dialogue/session` | start a session, returns its id |
+| `POST` | `/api/dialogue/session/{id}/message` | send a message through the epistemic core |
+| `GET` | `/api/dialogue/session/{id}/state` | current epistemic state |
+| `DELETE` | `/api/dialogue/session/{id}` | delete a session |
+| `POST` | `/api/dialogue/baseline/message` | plain LLM answer, no formal layer (the OFF mode) |
 
-- **Researcher** — analyzes knowledge gaps, integrates external data via tool use (Tavily web search)
-- **Critic** — checks consistency, verifies AGM postulates, evaluates source reliability
-- **Planner** — synthesizes action plans, decomposes goals into subgoals
-- **Communicator** — generates final response from epistemic state, produces thinking blocks
+## Project layout
 
-## Dialogue Core ON / OFF
-
-The UI includes a toggle switch (`Dialogue Core ON/OFF`) that switches between:
-
-- **ON** — full epistemic core with formal reasoning, AGM revision, multi-agent coordination, persistent state
-- **OFF** — plain `gpt-4o-mini` without any formal layer, for comparison
+```
+backend/
+  EpistemicCore.Core/    formal core: logic, AGM engine, DEL operators, planning, storage
+  EpistemicCore.LLM/     LLM boundary: parser, response generator, agents, tools
+  EpistemicCore.Api/     ASP.NET Core REST API
+  EpistemicCore.Cli/     console client
+  EpistemicCore.Tests/   test project (placeholder)
+  docker-compose.yml     API + PostgreSQL
+frontend/
+  src/components/        chat, state panel, AGM revision blocks, formal trace, agent reasoning
+```
 
 ## Tech stack
 
-**Backend**
-- C# / .NET 8
-- ASP.NET Core (REST API)
-- PostgreSQL (epistemic state persistence)
-- Docker / Docker Compose
-- OpenAI API (GPT-4o-mini)
-- Tavily API (web search for Researcher agent)
+C# / .NET 8, ASP.NET Core, PostgreSQL 16, Docker Compose, OpenAI API (`gpt-4o-mini`), Tavily; React 19 + Vite, plain CSS, inline SVG icons.
 
-**Frontend**
-- React + Vite
-- Plain CSS (no UI libraries)
-- Inline SVG icons
+## Status
 
-## Environment variables
+A research prototype meant to run locally:
 
-**backend/.env**
-OPENAI_API_KEY=your_openai_api_key_here
-TAVILY_API_KEY=your_tavily_api_key_here
-POSTGRES_CONNECTION=Host=localhost;Port=5432;Database=epistemic_core;Username=epistemic;Password=your_password_here
-
-**frontend/.env**
-VITE_API_BASE=http://localhost:5000
-
-## API endpoints
-
-| Method | Path | Description |
-|---|---|---|
-| `POST` | `/api/dialogue/session` | Create new session |
-| `POST` | `/api/dialogue/session/{id}/message` | Send message (epistemic core) |
-| `GET` | `/api/dialogue/session/{id}/state` | Get current epistemic state |
-| `POST` | `/api/dialogue/baseline/message` | Send message (baseline LLM, no formal layer) |
-
-## Author
-
-Yehor Avetysian — Bachelor's thesis, Faculty of Computer Science and Cybernetics, Taras Shevchenko National University of Kyiv, 2026
+- the API has no authentication — do not expose it to the internet, it spends your OpenAI key;
+- sessions live in the API's memory and are lost when the API restarts;
+- web search works in the console client only;
+- there are no automated tests yet.
